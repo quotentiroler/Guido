@@ -22,6 +22,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Easter egg animation now maintains proper timing regardless of speech settings
 
 ### Fixed
+- Registry definitions are checked against the registry schema wherever they are loaded (built-in, `/.well-known/guido.json`, imported file); a malformed well-known document falls back to the template instead of breaking search
 - `(a||b)[]` parses as an array of options; a regex anchored with `^` or `$` stays a regex even with `||`
 - Regex ranges are described by their structure (no more "color code" for any pattern containing `256`)
 - Settings validation judges settings as given: rules never fill values in, a negated target no longer makes its field required, and an empty value is unset everywhere

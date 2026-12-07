@@ -283,12 +283,120 @@ export type FieldUpdate = z.infer<typeof FieldUpdateSchema>;
 /** Template type - inferred from schema */
 export type Template = z.infer<typeof TemplateSchema>;
 
-/** A parsed JSON value as a Template, or an error naming `source` and every schema issue. */
-export function parseTemplate(value: unknown, source: string): Template {
-  const parsed = TemplateSchema.safeParse(value);
+/** `value` as `schema` describes it, or an error naming `source`, what it should be, and every schema issue. */
+export function parseWithSchema<T>(schema: z.ZodType<T>, value: unknown, source: string, expected: string): T {
+  const parsed = schema.safeParse(value);
   if (parsed.success) return parsed.data;
   const problems = parsed.error.issues.map((issue) => `${issue.path.join('.') || '(root)'}: ${issue.message}`);
-  throw new Error(`${source} is not a valid Guido template:\n  ${problems.join('\n  ')}`);
+  throw new Error(`${source} is not a valid ${expected}:\n  ${problems.join('\n  ')}`);
+}
+
+/** A parsed JSON value as a Template, or an error naming `source` and every schema issue. */
+export function parseTemplate(value: unknown, source: string): Template {
+  return parseWithSchema(TemplateSchema, value, source, 'Guido template');
+}
+
+// ============================================================================
+// Registry Definition Schemas - mirror public/registries/registry.schema.json
+// ============================================================================
+
+export const AuthTypeSchema = z.enum(['none', 'bearer', 'apiKey', 'basic']);
+export const AuthLocationSchema = z.enum(['header', 'query']);
+export const PaginationTypeSchema = z.enum(['offset', 'cursor', 'page']);
+export const HttpMethodSchema = z.enum(['GET', 'POST']);
+
+export const RegistryAuthSchema = z.object({
+  type: AuthTypeSchema,
+  location: AuthLocationSchema.optional(),
+  name: z.string().optional(),
+  prefix: z.string().optional(),
+});
+
+export const PaginationConfigSchema = z.object({
+  type: PaginationTypeSchema,
+  params: z.object({
+    page: z.string().optional(),
+    limit: z.string().optional(),
+    offset: z.string().optional(),
+    cursor: z.string().optional(),
+  }),
+  defaultLimit: z.number().int().min(1).max(100).optional(),
+});
+
+export const ResponseItemMappingSchema = z.object({
+  name: z.string().optional(),
+  version: z.string().optional(),
+  description: z.string().optional(),
+  author: z.string().optional(),
+  downloadUrl: z.string().optional(),
+  homepage: z.string().optional(),
+  repository: z.string().optional(),
+});
+
+export const ResponseMappingSchema = z.object({
+  items: z.string().optional(),
+  item: ResponseItemMappingSchema.optional(),
+  total: z.string().optional(),
+  template: z.string().optional(),
+});
+
+export const SearchFilterSchema = z.object({
+  /** Text appended to the search query (e.g. 'topic:guido-template'). */
+  suffix: z.string().optional(),
+  prefix: z.string().optional(),
+  /** Set to false to search unfiltered. Default: true. */
+  enabled: z.boolean().optional(),
+});
+
+export const EndpointConfigSchema = z.object({
+  path: z.string(),
+  method: HttpMethodSchema,
+  filter: SearchFilterSchema.optional(),
+  queryParams: z.record(z.string(), z.string()).optional(),
+  body: z.record(z.string(), z.unknown()).optional(),
+  headers: z.record(z.string(), z.string()).optional(),
+  pagination: PaginationConfigSchema.optional(),
+  response: ResponseMappingSchema,
+});
+
+export const TemplateDetectionSchema = z.object({
+  filePattern: z.string().optional(),
+  keyword: z.string().optional(),
+  packageType: z.string().optional(),
+});
+
+export const RegistryDefinitionSchema = z.object({
+  $schema: z.string().optional(),
+  name: z.string().min(1),
+  description: z.string().optional(),
+  baseUrl: z.string(),
+  headers: z.record(z.string(), z.string()).optional(),
+  api: z.object({
+    search: EndpointConfigSchema.optional(),
+    list: EndpointConfigSchema.optional(),
+    fetch: EndpointConfigSchema.optional(),
+    versions: EndpointConfigSchema.optional(),
+  }),
+  auth: RegistryAuthSchema.optional(),
+  templateDetection: TemplateDetectionSchema.optional(),
+});
+
+export type AuthType = z.infer<typeof AuthTypeSchema>;
+export type AuthLocation = z.infer<typeof AuthLocationSchema>;
+export type PaginationType = z.infer<typeof PaginationTypeSchema>;
+export type HttpMethod = z.infer<typeof HttpMethodSchema>;
+export type RegistryAuth = z.infer<typeof RegistryAuthSchema>;
+export type PaginationConfig = z.infer<typeof PaginationConfigSchema>;
+export type ResponseItemMapping = z.infer<typeof ResponseItemMappingSchema>;
+export type ResponseMapping = z.infer<typeof ResponseMappingSchema>;
+export type SearchFilter = z.infer<typeof SearchFilterSchema>;
+export type EndpointConfig = z.infer<typeof EndpointConfigSchema>;
+export type TemplateDetection = z.infer<typeof TemplateDetectionSchema>;
+export type RegistryDefinition = z.infer<typeof RegistryDefinitionSchema>;
+
+/** A parsed JSON value as a RegistryDefinition, or an error naming `source` and every schema issue. */
+export function parseRegistryDefinition(value: unknown, source: string): RegistryDefinition {
+  return parseWithSchema(RegistryDefinitionSchema, value, source, 'registry definition');
 }
 
 // ============================================================================

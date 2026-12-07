@@ -2,6 +2,7 @@ import { dirname, isAbsolute, resolve } from 'path';
 import { readFileSync } from 'fs';
 import { parse as parseJsonc, printParseErrorCode, type ParseError } from 'jsonc-parser';
 import { ContractConfigSchema } from '@quotentiroler/guido-types/contract';
+import { parseWithSchema } from '@quotentiroler/guido-types/schemas';
 import type { ContractConfig, Template } from '@quotentiroler/guido-types';
 import { loadTemplate } from '../cliIO.js';
 import { createSourceContext, type SourceContext } from './settings.js';
@@ -21,12 +22,7 @@ export function parseContractConfig(content: string, label: string): ContractCon
   const errors: ParseError[] = [];
   const raw: unknown = parseJsonc(content, errors, { allowTrailingComma: true });
   if (errors.length > 0) throw new Error(`${label}: ${printParseErrorCode(errors[0].error)} at offset ${errors[0].offset}`);
-  const parsed = ContractConfigSchema.safeParse(raw);
-  if (!parsed.success) {
-    const details = parsed.error.issues.map((issue) => `${issue.path.join('.') || '(root)'}: ${issue.message}`);
-    throw new Error(`${label} is not a valid contract config:\n  ${details.join('\n  ')}`);
-  }
-  return parsed.data;
+  return parseWithSchema(ContractConfigSchema, raw, label, 'contract config');
 }
 
 export function loadContract(configPath: string): LoadedContract {

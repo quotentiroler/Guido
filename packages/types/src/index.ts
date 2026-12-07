@@ -46,12 +46,7 @@ export type {
 export type { FieldRange } from './Field.js';
 
 export type { 
-  // Registry types
   RegistryDefinition,
-  RegistryItem,
-  RegistrySearchResult,
-  RegistryConfig,
-  BuiltInRegistryType,
   EndpointConfig,
   ResponseMapping,
   SearchFilter,
@@ -62,8 +57,10 @@ export type {
   RegistryAuth,
   PaginationConfig,
   ResponseItemMapping,
-  TemplateDetection
-} from './Registry.js';
+  TemplateDetection,
+} from './schemas.js';
+
+export type { RegistryItem, RegistrySearchResult, RegistryConfig, BuiltInRegistryType } from './Registry.js';
 
 export type { JSONSchema, SchemaConversionContext } from './JSONSchema.js';
 
