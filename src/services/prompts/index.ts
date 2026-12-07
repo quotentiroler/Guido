@@ -11,6 +11,7 @@ export { SPEECH_GUIDELINES, FIELD_RANGE_DOCS } from './sharedPrompt';
 
 import { EXPERT_SYSTEM_PROMPT } from './expertSystemPrompt';
 import { SIMPLE_SYSTEM_PROMPT } from './simpleSystemPrompt';
+import type { ToolDefinition } from '../llmService';
 
 export interface TemplateContext {
   name: string;
@@ -23,18 +24,12 @@ export interface TemplateContext {
   ruleCount: number;
 }
 
-/**
- * Tool definition interface (matches the one in guidoTools.ts)
- */
-interface ToolDefinition {
-  name: string;
-  description: string;
-}
+type PromptTool = Pick<ToolDefinition, 'name' | 'description'>;
 
 /**
  * Generate a formatted tool list section for the system prompt
  */
-export function formatToolList(tools: ToolDefinition[]): string {
+export function formatToolList(tools: PromptTool[]): string {
   const toolLines = tools.map(t => `- **${t.name}**: ${t.description}`);
   return `## Available Tools\n${toolLines.join('\n')}`;
 }
@@ -49,7 +44,7 @@ export function formatToolList(tools: ToolDefinition[]): string {
 export function getSystemPrompt(
   isExpertMode: boolean, 
   templateContext?: TemplateContext,
-  tools?: ToolDefinition[]
+  tools?: PromptTool[]
 ): string {
   const basePrompt = isExpertMode ? EXPERT_SYSTEM_PROMPT : SIMPLE_SYSTEM_PROMPT;
   
