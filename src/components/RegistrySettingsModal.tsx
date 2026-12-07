@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from "react";
 import useRegistry from "@/hooks/useRegistry";
-import { type RegistryDefinition } from "@quotentiroler/guido-types";
+import { parseRegistryDefinition } from "@quotentiroler/guido-types/schemas";
 import { getBuiltInTemplates, verifyBuiltInTemplates } from "@/utils/builtInTemplates";
 import Button from "./shared/Button";
 import FileInput, { type FileInputRef } from "./shared/FileInput";
@@ -107,19 +107,8 @@ const RegistrySettingsModal: React.FC<RegistrySettingsModalProps> = ({ onClose }
     if (!file) return;
 
     try {
-      const text = await file.text();
-      const parsed: unknown = JSON.parse(text);
-
-      // Validate it has required fields
-      if (!parsed || typeof parsed !== 'object') {
-        throw new Error('Invalid registry definition: not an object');
-      }
-      const definition = parsed as Record<string, unknown>;
-      if (typeof definition.name !== 'string' || typeof definition.baseUrl !== 'string' || !definition.api) {
-        throw new Error('Invalid registry definition: missing required fields (name, baseUrl, api)');
-      }
-
-      await addCustomRegistry(definition.baseUrl, definition as unknown as RegistryDefinition);
+      const definition = parseRegistryDefinition(JSON.parse(await file.text()), file.name);
+      await addCustomRegistry(definition.baseUrl, definition);
       setAddError(null);
     } catch (error) {
       setAddError(error instanceof Error ? error.message : 'Failed to import registry file');

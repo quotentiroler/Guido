@@ -5,6 +5,7 @@ import {
   type EndpointConfig,
   type BuiltInRegistryType
 } from '@quotentiroler/guido-types';
+import { parseRegistryDefinition } from '@quotentiroler/guido-types/schemas';
 import { logger } from './logger';
 
 /**
@@ -40,7 +41,7 @@ export async function loadBuiltInRegistry(type: BuiltInRegistryType): Promise<Re
     throw new Error(`Failed to load registry definition for ${type}: ${response.statusText}`);
   }
 
-  const definition = await response.json() as RegistryDefinition;
+  const definition = parseRegistryDefinition(await response.json(), url);
   registryCache.set(cacheKey, definition);
   
   return definition;
@@ -62,8 +63,7 @@ export async function loadCustomRegistry(url: string): Promise<RegistryDefinitio
   try {
     const response = await fetch(wellKnownUrl);
     if (response.ok) {
-      const definition = await response.json() as RegistryDefinition;
-      // Use the provided baseUrl or fall back to the custom URL
+      const definition = parseRegistryDefinition(await response.json(), wellKnownUrl);
       if (definition.baseUrl === '{baseUrl}') {
         definition.baseUrl = url;
       }
@@ -71,8 +71,8 @@ export async function loadCustomRegistry(url: string): Promise<RegistryDefinitio
       logger.debug(`Loaded custom registry from well-known: ${definition.name}`);
       return definition;
     }
-  } catch {
-    logger.debug(`No well-known endpoint found for ${url}, using template`);
+  } catch (error) {
+    logger.debug(`No usable well-known definition for ${url}, using template`, error);
   }
 
   // Fall back to template registry with the custom URL
@@ -82,7 +82,7 @@ export async function loadCustomRegistry(url: string): Promise<RegistryDefinitio
     throw new Error('Failed to load template registry definition');
   }
 
-  const template = await templateResponse.json() as RegistryDefinition;
+  const template = parseRegistryDefinition(await templateResponse.json(), '_template.registry.json');
   template.name = 'Custom Registry';
   template.baseUrl = url;
   
