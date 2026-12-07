@@ -2,6 +2,7 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 import localforage from 'localforage';
 import { TarReader } from '@gera2ld/tarjs';
 import { type Template, type RegistryDefinition, type RegistryItem, type BuiltInRegistryType, isTemplate } from '@quotentiroler/guido-types';
+import { parseTemplate } from '@quotentiroler/guido-types/schemas';
 import { 
   loadBuiltInRegistry, 
   loadCustomRegistry, 
@@ -438,7 +439,7 @@ const useRegistry = () => {
         // Check if it's a valid Guido Template (must have fields array AND ruleSets)
         // This distinguishes Guido templates from regular JSON config files
         if (isTemplate(contentObj)) {
-          return [content as Template];
+          return [parseTemplate(contentObj, item.name)];
         }
         
         // If it's a JSON object but NOT a valid Guido template, 
@@ -547,8 +548,7 @@ const useRegistry = () => {
       if (entry.name.endsWith('.guido.json')) {
         const templateData = untared.getTextFile(entry.name);
         if (templateData) {
-          const template = JSON.parse(templateData) as Template;
-          result.push(template);
+          result.push(parseTemplate(JSON.parse(templateData), entry.name));
         }
       } else if (CONFIG_FILE_PATTERNS.test(entry.name)) {
         // Collect alternative config files (exclude package.json and other meta files)

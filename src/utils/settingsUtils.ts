@@ -1,4 +1,5 @@
 import { type Rule, type Field, type FieldValue, type Template } from "@quotentiroler/guido-types";
+import { parseTemplate } from "@quotentiroler/guido-types/schemas";
 
 /**
  * Represents a recursively nested settings object.
@@ -142,24 +143,17 @@ export const loadTemplateFromPublicFolder = async (
       `/Guido/templates/${templateName}.guido.json`
     );
 
-    const templateData = await templateResponse.json() as Record<string, unknown>;
+    const templateData = parseTemplate(await templateResponse.json(), `${templateName}.guido.json`);
 
-    const templateFields = templateData.fields as Field[] | undefined;
-    if (!templateFields || !Array.isArray(templateFields)) {
-      throw new Error('Invalid template format: missing fields');
-    }
-
-    const updatedTemplate = {
+    updateTemplate({
       ...templateData,
-      fields: templateFields.map((field: Field) => ({
+      fields: templateData.fields.map((field) => ({
         ...field,
         value: Array.isArray(field.value)
           ? JSON.stringify(field.value)
           : field.value,
       })),
-    };
-
-    updateTemplate(updatedTemplate as Template);
+    });
     return `Template loaded successfully: ${templateName}`;
 
   } catch (error) {

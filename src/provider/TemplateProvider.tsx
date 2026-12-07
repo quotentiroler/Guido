@@ -1,4 +1,5 @@
 import { type Field, type RuleSet, type Template, isTemplate } from '@quotentiroler/guido-types';
+import { parseTemplate } from '@quotentiroler/guido-types/schemas';
 import { mergeTemplates, createDefaultRuleSet } from '@quotentiroler/guido-core';
 import React, { useState, type ReactNode, type ReactElement, useEffect, useCallback } from 'react';
 import { TemplateContext } from '@/context/TemplateContext';
@@ -142,10 +143,7 @@ export const TemplateProvider: React.FC<{ children: ReactNode }> = ({ children }
             loadedTemplate = await fetchTarballFromUrl(packageUrl);
           }
 
-          if (!isTemplate(loadedTemplate)) {
-            throw new Error('Invalid template format from URL');
-          }
-          updateTemplate(loadedTemplate);
+          updateTemplate(parseTemplate(loadedTemplate, url));
           alert("Template loaded successfully from URL");
         } catch (error) {
           console.error("Error loading template from URL:", error);
@@ -178,12 +176,13 @@ export const TemplateProvider: React.FC<{ children: ReactNode }> = ({ children }
         try {
           const content = e.target?.result;
           if (typeof content === 'string' && content) {
-            const parsed: unknown = JSON.parse(content);
-            if (!parsed || typeof parsed !== 'object' || !('fields' in parsed) || !Array.isArray((parsed).fields)) {
-              alert('Invalid template format');
+            let importedTemplate: Template;
+            try {
+              importedTemplate = parseTemplate(JSON.parse(content), file.name);
+            } catch (invalid) {
+              alert(invalid instanceof Error ? invalid.message : 'Invalid template format');
               return;
             }
-            const importedTemplate = parsed as Template;
             const processedTemplate: Template = {
               ...importedTemplate,
               fields: stringifyArrayValues(importedTemplate.fields),

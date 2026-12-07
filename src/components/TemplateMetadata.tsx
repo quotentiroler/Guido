@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { type Template } from "@quotentiroler/guido-types";
+import { parseTemplate } from "@quotentiroler/guido-types/schemas";
 import { useAlert } from "@/hooks/useAlert";
 import { useAppContext } from "@/hooks/useAppContext";
 import Button from "./shared/Button";
@@ -128,10 +129,12 @@ const TemplateMetadata: React.FC = () => {
 
     try {
       const text = await navigator.clipboard.readText();
-      const parsedTemplate = JSON.parse(text) as Template;
-
-      if (!parsedTemplate.fields || !Array.isArray(parsedTemplate.fields)) {
-        alert("Invalid template format in clipboard. Please copy a valid Guido template.");
+      let parsedTemplate: Template;
+      try {
+        parsedTemplate = parseTemplate(JSON.parse(text), "The clipboard content");
+      } catch (invalid) {
+        if (invalid instanceof SyntaxError) throw invalid;
+        alert(invalid instanceof Error ? invalid.message : "Invalid template format in clipboard. Please copy a valid Guido template.");
         return;
       }
 
