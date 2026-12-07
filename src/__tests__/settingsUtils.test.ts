@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi, afterEach } from 'vitest';
 import {
   flattenObject,
   updateFields,
@@ -14,6 +14,7 @@ import {
   translateRangeToHumanReadable,
 } from '@quotentiroler/guido-core';
 import { type Field, type NestedField, type Template, RuleState } from '@quotentiroler/guido-types';
+import { loadTemplateFromPublicFolder } from '../utils/settingsUtils';
 
 describe('flattenObject', () => {
   it('should flatten simple nested object', () => {
@@ -837,5 +838,35 @@ describe('translateRangeToHumanReadable', () => {
     it('should handle whitespace-only range', () => {
       expect(translateRangeToHumanReadable('   ')).toBe('Any value');
     });
+  });
+});
+
+describe('loadTemplateFromPublicFolder', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  const load = async (body: unknown) => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(JSON.stringify(body))));
+    const updateTemplate = vi.fn();
+    const message = await loadTemplateFromPublicFolder('sample', vi.fn(), updateTemplate);
+    return { message, updateTemplate };
+  };
+
+  const valid = {
+    name: 'Sample', fileName: 'app.json', version: '1.0.0', description: '', owner: 'me',
+    fields: [{ name: 'port', value: 8080, info: '', example: '', range: 'integer' }],
+    ruleSets: [{ name: 'Default', description: '', tags: [], rules: [] }],
+  };
+
+  it('loads a template that matches the Guido template schema', async () => {
+    const { message, updateTemplate } = await load(valid);
+    expect(message).toBe('Template loaded successfully: sample');
+    expect(updateTemplate).toHaveBeenCalledOnce();
+  });
+
+  it('rejects a template without rule sets instead of handing it to the editor', async () => {
+    const { ruleSets: _omitted, ...withoutRuleSets } = valid;
+    const { message, updateTemplate } = await load(withoutRuleSets);
+    expect(message).toMatch(/not a valid Guido template[\s\S]*ruleSets/);
+    expect(updateTemplate).not.toHaveBeenCalled();
   });
 });
