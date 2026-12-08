@@ -12,13 +12,12 @@
 export type { Template } from './schemas.js';
 
 import type { Template } from './schemas.js';
+import { isRecord } from './guards.js';
 
 /**
  * Type guard to check if an unknown value is a valid Guido Template.
  * Performs a quick structural check without deep validation.
  */
 export function isTemplate(obj: unknown): obj is Template {
-    if (!obj || typeof obj !== 'object') return false;
-    const t = obj as Partial<Template>;
-    return Array.isArray(t.fields) && t.fields.length > 0 && Array.isArray(t.ruleSets);
+    return isRecord(obj) && Array.isArray(obj.fields) && obj.fields.length > 0 && Array.isArray(obj.ruleSets);
 }
