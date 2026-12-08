@@ -8,7 +8,7 @@
 
 import { parse as parseJsonc, printParseErrorCode, type ParseError } from 'jsonc-parser';
 import * as yaml from 'js-yaml';
-import type { Field, FieldValue } from '@quotentiroler/guido-types';
+import { isRecord, type Field, type FieldValue } from '@quotentiroler/guido-types';
 import { fieldsToNestedObject, flattenObject, toFieldValues } from '../fieldUtils.js';
 import { serializeIni, parseIni } from './ini.js';
 import { serializeArgs, parseArgs, type ArgsSerializeOptions } from './args.js';
@@ -104,9 +104,6 @@ export const serializeFields = (
       return serializeKeyValue(selected, { style: 'properties' });
   }
 };
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
 
 const flattenParsed = (parsed: unknown): Record<string, FieldValue> => {
   if (parsed === undefined || parsed === null) return {};

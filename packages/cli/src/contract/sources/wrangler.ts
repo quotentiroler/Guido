@@ -2,8 +2,7 @@ import { parse as parseToml } from 'smol-toml';
 import { parse as parseJsonc, printParseErrorCode, type ParseError } from 'jsonc-parser';
 import { toFieldValues } from '@quotentiroler/guido-core';
 import { settingsFromValues, type ContractSettings } from '../settings.js';
-
-const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
+import { isRecord } from '@quotentiroler/guido-types';
 
 export const parseWranglerConfig = (content: string, file: string): Record<string, unknown> => {
   if (file.toLowerCase().endsWith('.toml')) return parseToml(content);

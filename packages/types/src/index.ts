@@ -90,3 +90,5 @@ export { parseRange } from './Field.js';
 
 // isTemplate type guard - runtime utility
 export { isTemplate } from './Template.js';
+
+export { isRecord } from './guards.js';

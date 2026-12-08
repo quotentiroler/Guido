@@ -1,5 +1,6 @@
 import * as yaml from 'js-yaml';
 import { emptySettings, setDeployTime, setValue, unset, type ContractSettings } from '../settings.js';
+import { isRecord } from '@quotentiroler/guido-types';
 
 const REFERENCE = /\$\$|\$\{([A-Za-z_][A-Za-z0-9_]*)(?:(:?[-?+])([^}]*))?\}|\$([A-Za-z_][A-Za-z0-9_]*)/g;
 
@@ -49,8 +50,6 @@ export const interpolate = (raw: string, environment?: ContractSettings): Resolv
   if (missing) return { kind: 'unset' };
   return deployTime ? { kind: 'deploy-time' } : { kind: 'value', value };
 };
-
-const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
 
 const scalarText = (value: unknown): string => (typeof value === 'string' ? value : JSON.stringify(value));
 

@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from 'fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { parseRegistryDefinition } from '@quotentiroler/guido-types/schemas';
-import { loadBuiltInRegistry, loadCustomRegistry } from '../utils/registryAdapter';
+import { getTemplateVersions, loadBuiltInRegistry, loadCustomRegistry, searchRegistry } from '../utils/registryAdapter';
 
 const REGISTRIES = 'public/registries';
 const publicFile = (name: string) => readFileSync(`${REGISTRIES}/${name}`, 'utf-8');
@@ -43,5 +43,29 @@ describe('registry definitions fetched at runtime', () => {
   it('rejects a built-in definition that does not match the schema', async () => {
     serve({ '/registries/npm.registry.json': JSON.stringify({ name: 'npm', baseUrl: 'https://x', api: { search: { path: '/s' } } }) });
     await expect(loadBuiltInRegistry('npm')).rejects.toThrow(/not a valid registry definition/);
+  });
+});
+
+describe('registry responses of an unexpected shape', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  const definition = parseRegistryDefinition({
+    name: 'Plain',
+    baseUrl: 'https://plain.example',
+    api: {
+      search: { path: '/search', method: 'GET', response: { items: '$.items[*]' } },
+      versions: { path: '/{name}/versions', method: 'GET', response: { items: '$[*]' } },
+    },
+  }, 'plain.json');
+
+  it('does not fail the whole search on items that are not objects', async () => {
+    serve({ '/search': JSON.stringify({ items: [null, 'loose', { name: 'kept', version: '1.0.0' }] }) });
+    const result = await searchRegistry(definition, 'x');
+    expect(result.items.map((item) => item.name)).toContain('kept');
+  });
+
+  it('reads versions from a list mixing strings, objects and nulls', async () => {
+    serve({ '/demo/versions': JSON.stringify(['1.0.0', { version: '1.1.0' }, null]) });
+    expect(await getTemplateVersions(definition, 'demo')).toEqual(['1.0.0', '1.1.0']);
   });
 });
