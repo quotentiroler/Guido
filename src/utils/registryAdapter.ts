@@ -3,7 +3,8 @@ import {
   type RegistryItem, 
   type RegistrySearchResult,
   type EndpointConfig,
-  type BuiltInRegistryType
+  type BuiltInRegistryType,
+  isRecord,
 } from '@quotentiroler/guido-types';
 import { parseRegistryDefinition } from '@quotentiroler/guido-types/schemas';
 import { logger } from './logger';
@@ -122,6 +123,8 @@ function applySearchFilter(query: string, filter?: EndpointConfig['filter']): st
   return result.trim();
 }
 
+const asRecord = (value: unknown): Record<string, unknown> | null => (isRecord(value) ? value : null);
+
 /**
  * Extract value from object using a simple JSONPath-like expression
  * Supports: $.field, $.field.nested, $.array[*], $.array[*].field, $.array[0]
@@ -161,11 +164,8 @@ function extractValue(obj: unknown, path: string): unknown {
       return items;
     }
 
-    if (typeof current === 'object' && current !== null) {
-      current = (current as Record<string, unknown>)[part];
-    } else {
-      return undefined;
-    }
+    if (typeof current !== 'object' || current === null) return undefined;
+    current = Array.isArray(current) ? current[Number(part)] : asRecord(current)?.[part];
   }
 
   return current;
@@ -177,12 +177,12 @@ function extractValue(obj: unknown, path: string): unknown {
 function mapResponseItem(data: unknown, mapping: EndpointConfig['response']['item']): RegistryItem {
   if (!mapping) {
     // Try to extract common fields directly
-    const obj = data as Record<string, unknown>;
+    const obj = asRecord(data) ?? {};
     const nameValue = obj.name ?? obj.Name ?? '';
     const versionValue = obj.version ?? obj.Version;
     const descValue = obj.description ?? obj.Description;
     const authorValue = obj.author;
-    const distValue = obj.dist as Record<string, unknown> | undefined;
+    const distValue = asRecord(obj.dist);
     
     const safeStr = (val: unknown): string => {
       if (val === null || val === undefined) return '';
@@ -195,7 +195,7 @@ function mapResponseItem(data: unknown, mapping: EndpointConfig['response']['ite
       name: typeof nameValue === 'string' ? nameValue : JSON.stringify(nameValue),
       version: versionValue !== undefined ? (typeof versionValue === 'string' ? versionValue : JSON.stringify(versionValue)) : undefined,
       description: descValue !== undefined ? (typeof descValue === 'string' ? descValue : JSON.stringify(descValue)) : undefined,
-      author: authorValue ? (typeof authorValue === 'object' ? safeStr((authorValue as Record<string, unknown>).name) : safeStr(authorValue)) : undefined,
+      author: authorValue ? (typeof authorValue === 'object' ? safeStr(asRecord(authorValue)?.name) : safeStr(authorValue)) : undefined,
       downloadUrl: obj.downloadUrl ? safeStr(obj.downloadUrl) : distValue?.tarball ? safeStr(distValue.tarball) : undefined,
       homepage: obj.homepage ? safeStr(obj.homepage) : undefined,
       repository: obj.repository ? (typeof obj.repository === 'string' ? obj.repository : JSON.stringify(obj.repository)) : undefined,
@@ -317,7 +317,7 @@ export async function searchRegistry(
     throw new Error(`Registry search failed: ${response.statusText}`);
   }
 
-  const data = await response.json() as Record<string, unknown>;
+  const data: unknown = await response.json();
 
   // Extract items using response mapping
   const itemsPath = endpoint.response.items || '$';
@@ -388,7 +388,7 @@ export async function fetchTemplate(
   }
 
   // JSON content - parse and extract
-  const data = await response.json() as Record<string, unknown>;
+  const data: unknown = await response.json();
 
   // Extract template content if mapping specified
   if (endpoint.response.template) {
@@ -430,7 +430,7 @@ export async function getTemplateVersions(
     throw new Error(`Failed to get versions: ${response.statusText}`);
   }
 
-  const data = await response.json() as Record<string, unknown>;
+  const data: unknown = await response.json();
 
   // Extract versions using response mapping
   const itemsPath = endpoint.response.items || '$';
@@ -443,8 +443,7 @@ export async function getTemplateVersions(
         const val = extractValue(item, endpoint.response.item.version);
         return typeof val === 'string' ? val : typeof val === 'number' ? String(val) : '';
       }
-      const itemObj = item as Record<string, unknown>;
-      const version = itemObj.version;
+      const version = asRecord(item)?.version;
       return typeof version === 'string' ? version : typeof version === 'number' ? String(version) : '';
     }).filter(Boolean);
   }
